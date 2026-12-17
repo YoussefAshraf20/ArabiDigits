@@ -1,5 +1,5 @@
-
 from pathlib import Path
+import time
 
 import cv2
 import numpy as np
@@ -156,6 +156,77 @@ div[data-testid="stMetric"] {
     margin: 0;
 }
 
+/* Performance Center */
+
+.performance-header {
+    text-align: center;
+    padding: 25px 10px;
+}
+
+.performance-header h2 {
+    color: #38bdf8;
+    font-size: 30px;
+    font-weight: 800;
+}
+
+.performance-header p {
+    color: #a8bad1;
+    font-size: 15px;
+}
+
+.performance-panel {
+    background: linear-gradient(145deg, #102b42, #163b56);
+    border: 1px solid #25658a;
+    border-radius: 18px;
+    padding: 22px;
+    margin: 10px 0;
+}
+
+.performance-panel h3 {
+    color: #38bdf8;
+    text-align: center;
+    font-size: 21px;
+}
+
+.performance-big {
+    color: #38bdf8;
+    font-size: 36px;
+    font-weight: 800;
+    text-align: center;
+}
+
+.performance-sub {
+    color: #a8bad1;
+    text-align: center;
+    font-size: 13px;
+}
+
+.performance-item {
+    background: #142438;
+    border: 1px solid #263e57;
+    border-radius: 13px;
+    padding: 17px;
+    text-align: center;
+    min-height: 110px;
+}
+
+.performance-item-label {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.performance-item-value {
+    color: #38bdf8;
+    font-size: 25px;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+.performance-note {
+    color: #a8bad1;
+    font-size: 13px;
+}
+
 footer, #MainMenu {
     visibility: hidden;
 }
@@ -275,6 +346,8 @@ def predict(model_name, digits):
 
         batch = (batch - mean) / std
 
+    start_time = time.perf_counter()
+
     with torch.no_grad():
 
         outputs = model(batch)
@@ -289,9 +362,12 @@ def predict(model_name, digits):
             dim=1
         )
 
+    recognition_time = time.perf_counter() - start_time
+
     return (
         predictions.numpy().tolist(),
-        confidences.numpy().tolist()
+        confidences.numpy().tolist(),
+        recognition_time * 1000
     )
 
 
@@ -405,8 +481,6 @@ def show_dashboard(digits, model_results):
 
     st.divider()
 
-    # Model Results
-
     st.markdown("### Model Results")
 
     for model_name, result in model_results.items():
@@ -430,6 +504,11 @@ def show_dashboard(digits, model_results):
             </div>
             """,
             unsafe_allow_html=True
+        )
+
+        st.metric(
+            "Recognition Time for This Image",
+            f"{result['recognition_time']:.3f} ms"
         )
 
     # Comparison Between Models
@@ -751,14 +830,15 @@ if uploaded_file is not None:
                                 f"### {current_model}"
                             )
 
-                            predictions, confidences = predict(
+                            predictions, confidences, recognition_time = predict(
                                 current_model,
                                 digits
                             )
 
                             model_results[current_model] = {
                                 "predictions": predictions,
-                                "confidences": confidences
+                                "confidences": confidences,
+                                "recognition_time": recognition_time
                             }
 
                             show_results(
@@ -799,6 +879,267 @@ else:
     st.info(
         "Upload your handwritten number image to get started."
     )
+
+
+# =========================
+# MODEL PERFORMANCE CENTER
+# =========================
+
+st.divider()
+
+st.markdown("""
+<div class="performance-header">
+    <h2>Model Performance Center</h2>
+    <p>
+        Explore the accuracy, efficiency and robustness
+        of our deep learning models.
+    </p>
+</div>
+""", unsafe_allow_html=True)
+
+
+# =========================
+# OVERALL ACCURACY
+# =========================
+
+st.markdown("### Overall Recognition Accuracy")
+
+col1, col2 = st.columns(2)
+
+with col1:
+
+    st.markdown("""
+    <div class="performance-panel">
+        <h3>Custom CNN</h3>
+        <div class="performance-big">99.14%</div>
+        <div class="performance-sub">Overall Test Accuracy</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.progress(0.9914)
+
+with col2:
+
+    st.markdown("""
+    <div class="performance-panel">
+        <h3>MobileNetV2</h3>
+        <div class="performance-big">99.32%</div>
+        <div class="performance-sub">Overall Test Accuracy</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.progress(0.9932)
+
+
+# =========================
+# DATASET PERFORMANCE
+# =========================
+
+st.markdown("### Dataset Evaluation")
+
+col1, col2 = st.columns(2)
+
+with col1:
+
+    st.markdown("""
+    <div class="performance-panel">
+        <h3>Custom CNN</h3>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.metric("MADBase Test Accuracy", "99.20%")
+    st.progress(0.992)
+
+    st.metric("W11–W15 Handwriting Accuracy", "97.75%")
+    st.progress(0.9775)
+
+    st.metric("Complete Numbers Exact Match", "65.00%", "26 / 40")
+    st.progress(0.65)
+
+with col2:
+
+    st.markdown("""
+    <div class="performance-panel">
+        <h3>MobileNetV2</h3>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.metric("MADBase Test Accuracy", "99.33%")
+    st.progress(0.9933)
+
+    st.metric("W11–W15 Handwriting Accuracy", "99.00%")
+    st.progress(0.99)
+
+    st.metric("Complete Numbers Exact Match", "87.50%", "35 / 40")
+    st.progress(0.875)
+
+
+# =========================
+# TRAINING & MODEL SIZE
+# =========================
+
+st.markdown("### Training & Model Efficiency")
+
+col1, col2 = st.columns(2)
+
+with col1:
+
+    st.markdown("""
+    <div class="performance-panel">
+        <h3>Custom CNN</h3>
+        <div class="performance-item-label">Training Time</div>
+        <div class="performance-big">56.0 s</div>
+        <hr>
+        <div class="performance-item-label">Saved Model Size</div>
+        <div class="performance-big">3.60 MB</div>
+        <hr>
+        <div class="performance-item-label">Inference Time per Digit</div>
+        <div class="performance-big">0.60 ms</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with col2:
+
+    st.markdown("""
+    <div class="performance-panel">
+        <h3>MobileNetV2</h3>
+        <div class="performance-item-label">Training Time</div>
+        <div class="performance-big">942.4 s</div>
+        <hr>
+        <div class="performance-item-label">Saved Model Size</div>
+        <div class="performance-big">9.20 MB</div>
+        <hr>
+        <div class="performance-item-label">Inference Time per Digit</div>
+        <div class="performance-big">5.73 ms</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# =========================
+# ROBUSTNESS EVALUATION
+# =========================
+
+st.markdown("### Robustness & Challenging Images")
+
+st.markdown("""
+<p class="performance-note">
+    Model accuracy on noisy images and images tilted by 15 degrees.
+</p>
+""", unsafe_allow_html=True)
+
+col1, col2 = st.columns(2)
+
+with col1:
+
+    st.markdown("#### Custom CNN")
+
+    st.write("Noisy Images — 64.27%")
+    st.progress(0.6427)
+
+    st.write("Tilted Images (-15°) — 97.81%")
+    st.progress(0.9781)
+
+    st.write("Tilted Images (+15°) — 97.57%")
+    st.progress(0.9757)
+
+with col2:
+
+    st.markdown("#### MobileNetV2")
+
+    st.write("Noisy Images — 27.69%")
+    st.progress(0.2769)
+
+    st.write("Tilted Images (-15°) — 98.26%")
+    st.progress(0.9826)
+
+    st.write("Tilted Images (+15°) — 97.81%")
+    st.progress(0.9781)
+
+
+# =========================
+# VALIDATION & ERROR RATE
+# =========================
+
+st.markdown("### Validation & Recognition Quality")
+
+col1, col2 = st.columns(2)
+
+with col1:
+
+    st.markdown("""
+    <div class="performance-panel">
+        <h3>Custom CNN</h3>
+        <div class="performance-item-label">Best Validation Accuracy</div>
+        <div class="performance-big">99.61%</div>
+        <hr>
+        <div class="performance-item-label">Validation Loss</div>
+        <div class="performance-item-value">0.0220</div>
+        <br>
+        <div class="performance-item-label">Character Error Rate</div>
+        <div class="performance-item-value">5.89%</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with col2:
+
+    st.markdown("""
+    <div class="performance-panel">
+        <h3>MobileNetV2</h3>
+        <div class="performance-item-label">Best Validation Accuracy</div>
+        <div class="performance-big">99.66%</div>
+        <hr>
+        <div class="performance-item-label">Validation Loss</div>
+        <div class="performance-item-value">0.0108</div>
+        <br>
+        <div class="performance-item-label">Character Error Rate</div>
+        <div class="performance-item-value">2.29%</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# =========================
+# PERFORMANCE HIGHLIGHTS
+# =========================
+
+st.divider()
+
+st.markdown("""
+<div class="performance-header">
+    <h2>Performance Highlights</h2>
+    <p>Key results from the model evaluation.</p>
+</div>
+""", unsafe_allow_html=True)
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+
+    st.metric(
+        "Highest Accuracy",
+        "99.32%",
+        "MobileNetV2"
+    )
+
+with col2:
+
+    st.metric(
+        "Fastest Inference",
+        "0.60 ms",
+        "Custom CNN"
+    )
+
+with col3:
+
+    st.metric(
+        "Smallest Model",
+        "3.60 MB",
+        "Custom CNN"
+    )
+
+st.caption(
+    "Benchmark values are based on the supplied evaluation results. "
+    "Recognition time shown in the dashboard is measured during the current prediction."
+)
 
 
 # =========================
