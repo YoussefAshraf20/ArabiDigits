@@ -14,26 +14,27 @@ from pipeline import CustomCNN, segment_complete_number
 
 
 # =========================
-# PAGE CONFIGURATION
-# =========================
-
-st.set_page_config(
-    page_title="ArabiDigits",
-    page_icon="🔢",
-    layout="wide",
-    initial_sidebar_state="collapsed"
-)
-
-
-# =========================
 # PATHS
 # =========================
 
 BASE_DIR = Path(__file__).parent
 MODELS_DIR = BASE_DIR / "models"
+ICON_PATH = BASE_DIR / "favicon.png"
 
 CNN_PATH = MODELS_DIR / "custom_cnn_pytorch_best.pth"
 TL_PATH = MODELS_DIR / "transfer_mobilenet_v2_best.pth"
+
+
+# =========================
+# PAGE CONFIGURATION
+# =========================
+
+st.set_page_config(
+    page_title="ArabiDigits",
+    page_icon=str(ICON_PATH),
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
 
 
 # =========================
